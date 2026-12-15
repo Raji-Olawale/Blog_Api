@@ -2,36 +2,61 @@ import dns from "node:dns";
 import mongoose from "mongoose";
 import { env } from "./config/env";
 import { User } from "./models/User";
+import { Category } from "./models/Category";
+import { Post } from "./models/Post";
+import { Like } from "./models/Like";
 
 dns.setServers(["8.8.8.8", "8.8.4.4"]);
 
 const run = async () => {
   await mongoose.connect(env.mongoUri);
-
-  const email = "scratch-test@example.com";
-  await User.deleteMany({ email });
+  // Wait until the unique indexes actually exist before testing them
+  await Promise.all([User.init(), Category.init(), Post.init(), Like.init()]);
 
   const user = await User.create({
-    name: "Test User",
-    email: "  Scratch-Test@Example.com ",
+    name: "Scratch Author",
+    email: "scratch-author@example.com",
     password: "Password123",
   });
+  const category = await Category.create({ name: "Tech News!" });
+  console.log("Category slug:", category.slug);
 
-  console.log("JSON output:", user.toJSON());
-
-  const fromDb = await User.findOne({ email }).select("+password");
-  console.log("Stored password:", fromDb?.password);
-  console.log("Correct password matches:", await fromDb?.comparePassword("Password123"));
-  console.log("Wrong password matches:", await fromDb?.comparePassword("wrong"));
+  const post = await Post.create({
+    title: "My First Post!",
+    content: "Hello world, this is my content.",
+    author: user._id,
+    category: category._id,
+    tags: ["Tech", " tech ", "NEWS"],
+  });
+  console.log("Post slug:", post.slug, "| tags:", post.tags, "| status:", post.status);
 
   try {
-    await User.create({ name: "Copy", email, password: "Password123" });
+    post.status = "published";
+    await post.save();
   } catch (err: any) {
-    console.log("Duplicate error code:", err.code);
+    console.log("Publish without excerpt:", err.errors?.excerpt?.message);
   }
 
-  await User.deleteMany({ email });
+  post.excerpt = "A short summary";
+  await post.save();
+  console.log("publishedAt set:", Boolean(post.publishedAt));
+
+  await Like.create({ user: user._id, post: post._id });
+  try {
+    await Like.create({ user: user._id, post: post._id });
+  } catch (err: any) {
+    console.log("Duplicate like error code:", err.code);
+  }
+
+  // Cleanup
+  await Like.deleteMany({ post: post._id });
+  await Post.deleteOne({ _id: post._id });
+  await Category.deleteOne({ _id: category._id });
+  await User.deleteOne({ _id: user._id });
   await mongoose.disconnect();
 };
 
-run();
+run().catch(async (e) => {
+  console.error(e);
+  await mongoose.disconnect();
+});
