@@ -1,5 +1,6 @@
 import express, { Request, Response } from "express";
 import { notFound, errorHandler } from "./middlewares/error.middleware";
+import authRoutes from "./routes/auth.routes";
 
 const app = express();
 
@@ -12,6 +13,9 @@ app.get("/api/health", (_req: Request, res: Response) => {
   });
 });
 
+app.use("/api/auth", authRoutes);
+
+// ...after the health route and before notFound:
 app.get("/api/test-error", () => {
   throw new Error("Secret database detail");
 });
