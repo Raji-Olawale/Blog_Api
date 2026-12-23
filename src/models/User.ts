@@ -9,6 +9,8 @@ export interface IUser {
   password: string;
   role: UserRole;
   isActive: boolean;
+  passwordChangedAt?: Date;
+  tokenVersion: number;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -51,12 +53,21 @@ const userSchema = new Schema<IUser, UserModel, IUserMethods>(
       type: Boolean,
       default: true,
     },
+    passwordChangedAt: {
+      type: Date,
+    },
+    tokenVersion: {
+      type: Number,
+      default: 0,
+    },
   },
   {
     timestamps: true,
     toJSON: {
       transform: (_doc, ret: Record<string, unknown>) => {
         delete ret.password;
+        delete ret.passwordChangedAt;
+        delete ret.tokenVersion;
         delete ret.__v;
         return ret;
       },
@@ -68,6 +79,10 @@ const userSchema = new Schema<IUser, UserModel, IUserMethods>(
 userSchema.pre("save", async function () {
   if (!this.isModified("password")) return;
   this.password = await bcrypt.hash(this.password, 12);
+
+  if (!this.isNew) {
+    this.passwordChangedAt = new Date();
+  }
 });
 
 // Compare a typed password with the stored hash

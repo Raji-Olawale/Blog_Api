@@ -17,3 +17,33 @@ export const validate =
     req.body = result.data;
     next();
   };
+
+export const validateParams =
+  (schema: ZodType) => (req: Request, res: Response, next: NextFunction) => {
+    const result = schema.safeParse(req.params);
+
+    if (!result.success) {
+      const message = result.error.issues
+        .map((issue) => `${issue.path.join(".")}: ${issue.message}`)
+        .join(", ");
+      return next(new AppError(message, 400));
+    }
+
+    res.locals.params = result.data;
+    next();
+  };
+
+export const validateQuery =
+  (schema: ZodType) => (req: Request, res: Response, next: NextFunction) => {
+    const result = schema.safeParse(req.query);
+
+    if (!result.success) {
+      const message = result.error.issues
+        .map((issue) => `${issue.path.join(".")}: ${issue.message}`)
+        .join(", ");
+      return next(new AppError(message, 400));
+    }
+
+    res.locals.query = result.data;
+    next();
+  };

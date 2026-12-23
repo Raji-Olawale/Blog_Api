@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from "express";
 import { AppError } from "../utils/AppError";
 import { env } from "../config/env";
+import { TokenExpiredError, JsonWebTokenError } from "jsonwebtoken";
 
 // 404 handler: runs when no route matched
 export const notFound = (req: Request, _res: Response, next: NextFunction) => {
@@ -21,6 +22,12 @@ export const errorHandler = (
     // Errors we threw on purpose
     statusCode = err.statusCode;
     message = err.message;
+  } else if (err instanceof TokenExpiredError) {
+    statusCode = 401;
+    message = "Your session has expired. Please log in again.";
+  } else if (err instanceof JsonWebTokenError) {
+    statusCode = 401;
+    message = "Invalid token. Please log in again.";
   } else if (err.name === "ValidationError") {
     // Mongoose: required field missing, etc.
     statusCode = 400;
@@ -40,6 +47,9 @@ export const errorHandler = (
     // Bad JSON in the request body
     statusCode = 400;
     message = "Invalid JSON in request body";
+  } else if (err.type === "entity.too.large") {
+    statusCode = 413;
+    message = "Request body is too large";
   }
 
   // Log the real error on the server, so YOU can debug it

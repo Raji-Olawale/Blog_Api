@@ -1,10 +1,16 @@
 import { Router } from "express";
-import { register } from "../controllers/auth.controller";
 import { validate } from "../middlewares/validate.middleware";
-import { registerSchema } from "../validators/auth.validator";
+import { authenticate } from "../middlewares/auth.middleware";
+import { register, login, getMe, logout } from "../controllers/auth.controller";
+import { registerSchema, loginSchema } from "../validators/auth.validator";
+import { loginLimiter, registerLimiter } from "../middlewares/rateLimit.middleware";
 
 const router = Router();
 
-router.post("/register", validate(registerSchema), register);
+router.post("/register", registerLimiter, validate(registerSchema), register);
+router.post("/login", loginLimiter, validate(loginSchema), login);
+router.get("/me", authenticate, getMe);
+router.post("/logout", authenticate, logout);
 
 export default router;
+

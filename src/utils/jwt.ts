@@ -3,10 +3,12 @@ import { env } from "../config/env";
 
 export interface TokenPayload {
   id: string;
+  iat?: number;
+  tv?: number;
 }
 
-export const signToken = (userId: string): string => {
-  const payload: TokenPayload = { id: userId };
+export const signToken = (userId: string, tokenVersion: number): string => {
+  const payload: TokenPayload = { id: userId, tv: tokenVersion };
 
   return jwt.sign(payload, env.jwtSecret, {
     expiresIn: env.jwtExpiresIn as SignOptions["expiresIn"],
