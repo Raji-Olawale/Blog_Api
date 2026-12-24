@@ -9,7 +9,7 @@ const router = Router();
 
 router.post("/register", registerLimiter, validate(registerSchema), register);
 router.post("/login", loginLimiter, validate(loginSchema), login);
-router.get("/me", authenticate, getMe);
+router.get("/user", authenticate, getMe);
 router.post("/logout", authenticate, logout);
 
 export default router;

@@ -9,7 +9,7 @@ import { passwordLimiter } from "../middlewares/rateLimit.middleware";
 const router = Router();
 
 router.use(authenticate);
-router.patch("/me", validate(updateProfileSchema), updateMyProfile);
-router.patch("/me/password", passwordLimiter, validate(changePasswordSchema), changeMyPassword);
+router.patch("/user", validate(updateProfileSchema), updateMyProfile);
+router.patch("/user/password", passwordLimiter, validate(changePasswordSchema), changeMyPassword);
 
 export default router;
